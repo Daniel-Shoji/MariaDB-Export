@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
@@ -28,6 +27,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .connection import (
+    export_directory,
     manual_entry_data,
     recorder_entry_data,
     resolve_connection,
@@ -35,6 +35,7 @@ from .connection import (
     unique_id_for,
 )
 from .const import (
+    CONF_BROWSER_DOWNLOAD,
     CONF_DATABASE,
     CONF_DEFAULT_FORMAT,
     CONF_DEFAULT_LIMIT,
@@ -64,7 +65,6 @@ from .exporter.models import (
     NotMariaDBError,
     UnknownDatabase,
 )
-from .exporter.paths import validate_export_dir
 from .exporter.session import ping_database
 from .exporter.urls import parse_db_url
 from .recorder_url import recorder_database_url
@@ -320,7 +320,7 @@ class MariaDBExportOptionsFlow(OptionsFlow):
         if user_input is not None:
             export_dir = str(user_input[CONF_EXPORT_DIR]).strip()
             try:
-                validate_export_dir(Path(self.hass.config.config_dir), export_dir)
+                export_directory(self.hass, export_dir)
                 limit = int(user_input[CONF_DEFAULT_LIMIT])
                 timeout = int(user_input[CONF_STATEMENT_TIMEOUT])
             except ExportError:
@@ -339,6 +339,9 @@ class MariaDBExportOptionsFlow(OptionsFlow):
                             CONF_DEFAULT_FORMAT: user_input[CONF_DEFAULT_FORMAT],
                             CONF_DEFAULT_LIMIT: limit,
                             CONF_STATEMENT_TIMEOUT: timeout,
+                            CONF_BROWSER_DOWNLOAD: bool(
+                                user_input[CONF_BROWSER_DOWNLOAD]
+                            ),
                         }
                     )
         current = {**DEFAULT_OPTIONS, **self.config_entry.options}
@@ -399,6 +402,7 @@ def _options_schema() -> vol.Schema:
                     unit_of_measurement="s",
                 )
             ),
+            vol.Required(CONF_BROWSER_DOWNLOAD): BooleanSelector(),
         }
     )
 

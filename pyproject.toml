@@ -1,6 +1,6 @@
 [project]
 name = "mariadb-export"
-version = "1.0.0"
+version = "1.0.2"
 description = "Home Assistant custom integration that exports MariaDB recorder data."
 requires-python = ">=3.12"
 dependencies = ["PyMySQL>=1.1.1"]

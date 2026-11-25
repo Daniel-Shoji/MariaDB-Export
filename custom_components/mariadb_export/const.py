@@ -27,6 +27,7 @@ CONF_EXPORT_DIR: Final = "export_dir"
 CONF_DEFAULT_FORMAT: Final = "default_format"
 CONF_DEFAULT_LIMIT: Final = "default_limit"
 CONF_STATEMENT_TIMEOUT: Final = "statement_timeout"
+CONF_BROWSER_DOWNLOAD: Final = "browser_download"
 
 CONF_DATASET: Final = "dataset"
 CONF_FORMAT: Final = "format"
@@ -58,11 +59,13 @@ DEFAULT_OPTIONS: Final = {
     CONF_DEFAULT_FORMAT: DEFAULT_FORMAT,
     CONF_DEFAULT_LIMIT: DEFAULT_LIMIT,
     CONF_STATEMENT_TIMEOUT: DEFAULT_STATEMENT_TIMEOUT,
+    CONF_BROWSER_DOWNLOAD: True,
 }
 
 __all__ = [
     "CONF_AFTER_ID",
     "CONF_AFTER_TIME",
+    "CONF_BROWSER_DOWNLOAD",
     "CONF_CHANGED_ONLY",
     "CONF_CONFIG_ENTRY",
     "CONF_DATABASE",

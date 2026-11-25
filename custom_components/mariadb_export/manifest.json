@@ -2,6 +2,7 @@
   "domain": "mariadb_export",
   "name": "MariaDB Export",
   "after_dependencies": ["recorder"],
+  "dependencies": ["http"],
   "codeowners": ["@Daniel-Shoji"],
   "config_flow": true,
   "documentation": "https://github.com/Daniel-Shoji/MariaDB-Export",
@@ -9,5 +10,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Daniel-Shoji/MariaDB-Export/issues",
   "requirements": ["PyMySQL>=1.1.1"],
-  "version": "1.0.1"
+  "version": "1.0.2"
 }

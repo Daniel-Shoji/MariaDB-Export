@@ -62,7 +62,7 @@
       "missing_database": "Enter the database name. The usual name is homeassistant.",
       "missing_username": "Enter the username, for example ha_export.",
       "invalid_port": "Enter a port from 1 to 65535. The usual port is 3306.",
-      "invalid_export_dir": "The export folder must stay inside the Home Assistant config directory.",
+      "invalid_export_dir": "Use a folder inside the config directory, or an absolute folder Home Assistant already allows.",
       "invalid_limit": "Enter a row limit from 1 to 2000000.",
       "invalid_timeout": "Enter a timeout from 0 to 86400 seconds.",
       "invalid_url": "The recorder database URL could not be read.",
@@ -85,13 +85,15 @@
           "export_dir": "Export folder",
           "default_format": "Default format",
           "default_limit": "Row limit",
-          "statement_timeout": "Statement timeout"
+          "statement_timeout": "Statement timeout",
+          "browser_download": "Browser download"
         },
         "data_description": {
-          "export_dir": "Folder inside the config directory. Type mariadb_export to keep the default. Files appear in that folder.",
+          "export_dir": "A folder inside the config directory, such as mariadb_export. An absolute path works when Home Assistant allows it, for example a media folder you can open from your computer.",
           "default_format": "csv, json, or jsonl. Used when an export action does not set a format.",
           "default_limit": "Maximum rows in one export when the action does not set a limit. Example: 250000.",
-          "statement_timeout": "Seconds before MariaDB stops a query. Type 0 to leave the query uncapped. Example: 900."
+          "statement_timeout": "Seconds before MariaDB stops a query. Type 0 to leave the query uncapped. Example: 900.",
+          "browser_download": "Add a link that saves the file to your computer when you are logged in to Home Assistant."
         }
       }
     }

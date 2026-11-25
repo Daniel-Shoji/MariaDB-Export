@@ -33,6 +33,8 @@ response_variable: exported
 
 Datasets: `states`, `events`, `statistics`, `statistics_short_term`, `recorder_runs`, and `custom`.
 
-`custom` runs one `SELECT`. Put filters in the query. The response `path` is relative to your config directory. When `truncated` is true, call again with `after_time` and `after_id` set to the returned `last_time` and `last_id`.
+`custom` runs one `SELECT`. Put filters in the query. The response `path` is relative to your config directory, or absolute when you chose an allowed folder outside it. When `truncated` is true, call again with `after_time` and `after_id` set to the returned `last_time` and `last_id`.
+
+`download_url` saves that file to your computer. Open it while you are logged in to Home Assistant. Turn browser download off in the integration options if you do not want the link. To write straight into a folder you already open from your computer, set the export folder to an absolute path Home Assistant allows.
 
 The **Last export** sensor shows whether the latest export is idle, running, successful, or failed.

@@ -2,8 +2,9 @@
   "entity": {
     "sensor": {
       "last_export": {
-        "default": "mdi:database-export",
+        "default": "mdi:seal",
         "state": {
+          "idle": "mdi:seal",
           "running": "mdi:database-sync",
           "success": "mdi:database-check",
           "error": "mdi:database-alert"
@@ -13,7 +14,7 @@
   },
   "services": {
     "export": {
-      "service": "mdi:database-export"
+      "service": "mdi:database-arrow-down"
     }
   }
 }

@@ -25,6 +25,7 @@ class ExportStatus:
         self.server_version: str | None = None
         self.last_id: int | None = None
         self.last_time: str | None = None
+        self.download_url: str | None = None
         self._listeners: list[Callable[[], None]] = []
 
     def listen(self, listener: Callable[[], None]) -> Callable[[], None]:
@@ -62,6 +63,7 @@ class ExportStatus:
         warnings: tuple[str, ...],
         last_id: int | None,
         last_time: str | None,
+        download_url: str | None,
         finished_at: str,
     ) -> None:
         """Record a finished export."""
@@ -76,6 +78,7 @@ class ExportStatus:
         self.warnings = warnings
         self.last_id = last_id
         self.last_time = last_time
+        self.download_url = download_url
         self.finished_at = finished_at
         self.notify()
 

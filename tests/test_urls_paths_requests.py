@@ -15,7 +15,14 @@ from exporter.models import (
     RequestError,
     UnsafePath,
 )
-from exporter.paths import build_filename, safe_filename, validate_export_dir
+from exporter.paths import (
+    browser_download_path,
+    build_filename,
+    download_file,
+    resolve_export_dir,
+    safe_filename,
+    validate_export_dir,
+)
 from exporter.requests import build_request, complete_request
 from exporter.urls import parse_db_url
 from support import request
@@ -85,6 +92,44 @@ def test_export_directory_stays_inside_config() -> None:
     for relative in ("../secrets", "/etc/passwd", "foo/../../etc", ""):
         with pytest.raises(UnsafePath):
             validate_export_dir(root, relative)
+
+
+def test_absolute_export_folder_stays_inside_an_allowed_root() -> None:
+    """An absolute folder is accepted only under config or an allowed root."""
+
+    root = Path("/config")
+    media = Path("/media")
+    assert (
+        resolve_export_dir(root, "/config/mariadb_export")
+        == Path("/config/mariadb_export").resolve()
+    )
+    assert (
+        resolve_export_dir(root, "/media/mariadb_export", (media,))
+        == Path("/media/mariadb_export").resolve()
+    )
+    assert resolve_export_dir(root, "/media", (media,)) == media.resolve()
+    for folder in ("/etc/passwd", "/media/../etc", ""):
+        with pytest.raises(UnsafePath):
+            resolve_export_dir(root, folder, (media,))
+
+
+def test_download_names_cannot_leave_the_export_folder(tmp_path: Path) -> None:
+    """The browser download only names a file directly inside the export folder."""
+
+    directory = tmp_path / "mariadb_export"
+    directory.mkdir()
+    target = directory / "states.csv"
+    target.write_text("state_id\n", encoding="utf-8")
+    assert download_file(directory, "states.csv") == target.resolve()
+    assert (
+        browser_download_path("abc123", "states.csv")
+        == "/api/mariadb_export/abc123/states.csv"
+    )
+    for name in ("../secrets.csv", "nested/states.csv", ".partial", "states.csv/.."):
+        with pytest.raises(UnsafePath):
+            download_file(directory, name)
+    with pytest.raises(UnsafePath):
+        browser_download_path("../abc", "states.csv")
 
 
 def test_file_names_are_basenames_with_the_chosen_extension() -> None:

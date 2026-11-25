@@ -1,10 +1,12 @@
 export:
   name: Export data
   description: >
-    Write recorder history, or one read-only SELECT, from MariaDB to a file
-    in the config directory. Times are UTC. A call with no start or end uses
-    a recent window: 1 day for states and events, 31 days for hourly
-    statistics, 2 days for 5-minute statistics, and 365 days for recorder runs.
+    Write recorder history, or one read-only SELECT, from MariaDB to a file.
+    Times are UTC. A call with no start or end uses a recent window: 1 day
+    for states and events, 31 days for hourly statistics, 2 days for 5-minute
+    statistics, and 365 days for recorder runs. When browser download is on,
+    the response includes download_url. Open that path on this Home Assistant
+    server while logged in, and the file saves to your computer.
   fields:
     config_entry:
       name: Database

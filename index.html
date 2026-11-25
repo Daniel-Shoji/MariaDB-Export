@@ -34,17 +34,7 @@
         width: 3.5rem;
         height: 3.5rem;
         border-radius: 0.9rem;
-        background: #0f3d38;
-        display: grid;
-        place-items: center;
         flex: none;
-      }
-      .mark span {
-        width: 1.35rem;
-        height: 1.15rem;
-        border: 3px solid #99f6e4;
-        border-radius: 0.7rem / 0.45rem;
-        box-shadow: 0 7px 0 -3px #2dd4bf, 0 14px 0 -6px #14b8a6;
       }
       h1 { font-size: 1.85rem; line-height: 1.15; margin: 0; }
       .lede { color: var(--muted); margin: 0.35rem 0 0; }
@@ -76,7 +66,7 @@
   <body>
     <main>
       <header>
-        <div class="mark" aria-hidden="true"><span></span></div>
+        <img class="mark" src="icon.png" width="56" height="56" alt="" />
         <div>
           <h1>MariaDB Export</h1>
           <p class="lede">Export Home Assistant recorder history from MariaDB or MySQL.</p>
@@ -87,7 +77,9 @@
         <p>
           States, events, hourly statistics, 5-minute statistics, and recorder runs,
           as CSV, JSON, or JSON Lines. A custom export runs one read-only SELECT.
-          Files land in <code>config/mariadb_export/</code>.
+          Files land in <code>config/mariadb_export/</code>, or in an absolute folder
+          Home Assistant allows. The export response includes a download link
+          that saves the file to your computer when you are logged in.
         </p>
       </section>
       <section>

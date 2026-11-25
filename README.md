@@ -35,10 +35,14 @@ The config flow can also use the recorder URL that is already in Home Assistant.
 
 On the options screen you can change:
 
-- the folder inside the config directory (default `mariadb_export`)
+- the export folder (default `mariadb_export`, inside the config directory)
+- an absolute folder Home Assistant already allows, such as a media or share folder you open from your computer
 - the default file format
 - the row limit used when an action omits one (default 250000, maximum 2000000)
 - the statement timeout in seconds (`0` leaves the query uncapped)
+- browser download, which adds a link that saves the file to your computer
+
+To use a folder outside the config directory, add it under `allowlist_external_dirs` in `configuration.yaml` and restart. The integration will not write anywhere else.
 
 The **Last export** sensor reports `idle`, `running`, `success`, or `error`, plus the file path, row count, and whether the file was cut off by the limit.
 
@@ -91,6 +95,7 @@ The response looks like this:
 
 ```yaml
 path: mariadb_export/states_20260101T000000Z_20260102T000000Z_20260102T120000123456Z.csv
+download_url: /api/mariadb_export/ENTRY_ID/states_20260101T000000Z_20260102T000000Z_20260102T120000123456Z.csv
 rows: 1200
 truncated: false
 last_id: 88421
@@ -101,7 +106,9 @@ format: csv
 warnings: []
 ```
 
-`path` is relative to the Home Assistant config directory. When `truncated` is true, call the action again with the same start and end, and set `after_time` and `after_id` to `last_time` and `last_id`.
+`path` is relative to the Home Assistant config directory. When the export folder is an allowed absolute path, `path` is that absolute path instead. When `truncated` is true, call the action again with the same start and end, and set `after_time` and `after_id` to `last_time` and `last_id`.
+
+Open `download_url` in a browser where you are already logged in to Home Assistant. The file downloads to your computer. The link is omitted when browser download is turned off. The same value is on the **Last export** sensor.
 
 The same payload is fired on `mariadb_export_completed`.
 

@@ -20,10 +20,11 @@ from homeassistant.exceptions import (
 from homeassistant.helpers import config_validation as cv
 from homeassistant.loader import async_get_integration
 
-from .connection import RecorderUnavailable, resolve_connection
+from .connection import RecorderUnavailable, export_directory, resolve_connection
 from .const import (
     CONF_AFTER_ID,
     CONF_AFTER_TIME,
+    CONF_BROWSER_DOWNLOAD,
     CONF_CHANGED_ONLY,
     CONF_CONFIG_ENTRY,
     CONF_DATASET,
@@ -52,6 +53,7 @@ from .const import (
     PLATFORMS,
     SERVICE_EXPORT,
 )
+from .download import async_register_download_view
 from .exporter.models import (
     ConnectionConfig,
     Dataset,
@@ -61,13 +63,15 @@ from .exporter.models import (
     ExportResult,
     InvalidAuth,
     RequestError,
+    UnsafePath,
 )
-from .exporter.paths import validate_export_dir
+from .exporter.paths import browser_download_path
 from .exporter.requests import build_request
 from .exporter.session import MariaDBSession, ping_database
 from .exporter.status import ExportStatus
 from .recorder_url import recorder_database_url
 from .types import DomainData, MariaDBConfigEntry, RuntimeData
+from .version import display_version
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -109,7 +113,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MariaDBConfigEntry) -> b
         entry.options.get(CONF_EXPORT_DIR, DEFAULT_OPTIONS[CONF_EXPORT_DIR])
     )
     try:
-        directory = validate_export_dir(Path(hass.config.config_dir), export_dir)
+        directory = export_directory(hass, export_dir)
         directory.mkdir(parents=True, exist_ok=True)
     except ExportError as err:
         raise ConfigEntryError(str(err)) from err
@@ -118,10 +122,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: MariaDBConfigEntry) -> b
     integration = await async_get_integration(hass, DOMAIN)
     status = ExportStatus()
     status.server_version = version
-    entry.runtime_data = RuntimeData(status=status, version=integration.version or "0")
+    entry.runtime_data = RuntimeData(
+        status=status, version=display_version(integration.version)
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     domain = hass.data.setdefault(DOMAIN, DomainData())
     domain.entries += 1
+    async_register_download_view(hass)
     if not hass.services.has_service(DOMAIN, SERVICE_EXPORT):
 
         async def _handler(call: ServiceCall) -> dict[str, Any]:
@@ -196,8 +203,8 @@ async def _async_handle_export(
     timeout = int(options.get(CONF_STATEMENT_TIMEOUT, DEFAULT_STATEMENT_TIMEOUT))
     timeout = min(max(timeout, 0), MAX_STATEMENT_TIMEOUT)
     try:
-        directory = validate_export_dir(
-            Path(hass.config.config_dir),
+        directory = export_directory(
+            hass,
             str(options.get(CONF_EXPORT_DIR, DEFAULT_OPTIONS[CONF_EXPORT_DIR])),
         )
         config = resolve_connection(entry.data, recorder_database_url(hass))
@@ -225,21 +232,24 @@ async def _async_handle_export(
         raise HomeAssistantError("Export failed.") from err
     finally:
         runtime.busy = False
-    relative = result.path.resolve().relative_to(Path(hass.config.config_dir).resolve())
+    reported = _reported_path(hass, result.path)
+    download_url = _download_url(entry.entry_id, result.path.name, options)
     finished = _now()
     runtime.status.mark_success(
         rows=result.rows,
         dataset=result.dataset,
         export_format=result.export_format,
-        file=relative.as_posix(),
+        file=reported,
         truncated=result.truncated,
         warnings=result.warnings,
         last_id=result.last_id,
         last_time=result.last_time,
+        download_url=download_url,
         finished_at=finished,
     )
     payload = {
-        "path": relative.as_posix(),
+        "path": reported,
+        "download_url": download_url,
         "rows": result.rows,
         "truncated": result.truncated,
         "last_id": result.last_id,
@@ -253,7 +263,7 @@ async def _async_handle_export(
         "Exported %s %s rows to %s",
         result.rows,
         result.dataset,
-        relative.as_posix(),
+        reported,
     )
     hass.bus.async_fire(
         "mariadb_export_completed",
@@ -296,6 +306,25 @@ def _entry_for_call(hass: HomeAssistant, call: ServiceCall) -> MariaDBConfigEntr
     raise ServiceValidationError(
         "More than one database is configured. Choose a config entry."
     )
+
+
+def _download_url(entry_id: str, filename: str, options: dict[str, Any]) -> str | None:
+    if not options.get(CONF_BROWSER_DOWNLOAD, True):
+        return None
+    try:
+        return browser_download_path(entry_id, filename)
+    except UnsafePath:
+        return None
+
+
+def _reported_path(hass: HomeAssistant, written: Path) -> str:
+    """Return a config-relative path, or an absolute path outside config."""
+
+    config_dir = Path(hass.config.config_dir).resolve()
+    resolved = written.resolve()
+    if resolved == config_dir or config_dir in resolved.parents:
+        return resolved.relative_to(config_dir).as_posix()
+    return resolved.as_posix()
 
 
 def _now() -> str:

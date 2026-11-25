@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
 
 import yaml
+
+from version import VERSION, display_version
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components" / "mariadb_export"
@@ -50,3 +53,37 @@ def test_hacs_repository_layout() -> None:
         if path.name != "__pycache__"
     }
     assert names == {"mariadb_export"}
+
+
+def test_version_is_one_clean_semver() -> None:
+    """manifest.json, pyproject, and the integration share major.minor.patch."""
+
+    manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    bug = yaml.safe_load(
+        (ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml").read_text(
+            encoding="utf-8"
+        )
+    )
+    placeholders = [
+        item.get("attributes", {}).get("placeholder")
+        for item in bug["body"]
+        if item.get("attributes", {}).get("label") == "MariaDB Export version"
+    ]
+
+    assert manifest["version"] == VERSION
+    assert pyproject["project"]["version"] == VERSION
+    assert placeholders == [VERSION]
+    assert display_version(None) == VERSION
+    assert display_version("0") == VERSION
+    assert display_version("v1.2.3") == "1.2.3"
+    assert display_version("1.2.3-beta") == VERSION
+
+
+def test_brand_icon_is_a_png() -> None:
+    """HACS and a manual copy of the integration both have the same icon."""
+
+    root_icon = (ROOT / "icon.png").read_bytes()
+    component_icon = (COMPONENT / "icon.png").read_bytes()
+    assert root_icon.startswith(b"\x89PNG\r\n\x1a\n")
+    assert root_icon == component_icon

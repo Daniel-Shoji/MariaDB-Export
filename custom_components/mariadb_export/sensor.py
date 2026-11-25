@@ -71,6 +71,8 @@ class LastExportSensor(SensorEntity):
             "last_id": status.last_id,
             "last_time": status.last_time,
         }
+        if status.download_url:
+            attributes["download_url"] = status.download_url
         if status.error:
             attributes["error"] = status.error
         if status.warnings:
