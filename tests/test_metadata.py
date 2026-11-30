@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from version import VERSION, display_version
+from version import MANIFEST_VERSION, VERSION, display_version
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components" / "mariadb_export"
@@ -23,8 +23,6 @@ def test_hacs_repository_layout() -> None:
     english = json.loads(
         (COMPONENT / "translations" / "en.json").read_text(encoding="utf-8")
     )
-    services = yaml.safe_load((COMPONENT / "services.yaml").read_text(encoding="utf-8"))
-
     assert hacs["name"] == "MariaDB Export"
     assert manifest["domain"] == "mariadb_export"
     assert manifest["config_flow"] is True
@@ -35,7 +33,7 @@ def test_hacs_repository_layout() -> None:
     assert "PyMySQL" in "".join(manifest["requirements"])
     assert (COMPONENT / "__init__.py").is_file()
     assert (COMPONENT / "config_flow.py").is_file()
-    assert services["export"]["fields"]["dataset"]["required"] is True
+    assert not (COMPONENT / "services.yaml").exists()
     assert strings["entity"]["sensor"]["last_export"]["state"]["success"] == "Success"
     manual = english["config"]["step"]["manual"]
     assert manual["data"]["host"] == "Host"
@@ -50,13 +48,13 @@ def test_hacs_repository_layout() -> None:
     names = {
         path.name
         for path in (ROOT / "custom_components").iterdir()
-        if path.name != "__pycache__"
+        if path.name != "__pycache__" and not path.name.startswith(".")
     }
     assert names == {"mariadb_export"}
 
 
-def test_version_is_one_clean_semver() -> None:
-    """manifest.json, pyproject, and the integration share major.minor.patch."""
+def test_version_is_vx_y() -> None:
+    """People see Vx.y, while the manifest keeps the packaging form x.y.0."""
 
     manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
@@ -71,12 +69,15 @@ def test_version_is_one_clean_semver() -> None:
         if item.get("attributes", {}).get("label") == "MariaDB Export version"
     ]
 
-    assert manifest["version"] == VERSION
-    assert pyproject["project"]["version"] == VERSION
+    assert VERSION == "V2.0"
+    assert manifest["version"] == MANIFEST_VERSION == "2.0.0"
+    assert pyproject["project"]["version"] == MANIFEST_VERSION
     assert placeholders == [VERSION]
     assert display_version(None) == VERSION
     assert display_version("0") == VERSION
-    assert display_version("v1.2.3") == "1.2.3"
+    assert display_version("2.0.0") == "V2.0"
+    assert display_version("v1.4") == "V1.4"
+    assert display_version("1.2.3") == "V1.2"
     assert display_version("1.2.3-beta") == VERSION
 
 

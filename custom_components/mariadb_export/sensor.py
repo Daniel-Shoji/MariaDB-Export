@@ -6,8 +6,11 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
+from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .const import DOMAIN
+from .exporter.models import UnsafePath
+from .exporter.paths import download_page_path
 from .types import MariaDBConfigEntry
 
 
@@ -70,11 +73,23 @@ class LastExportSensor(SensorEntity):
             "server_version": status.server_version,
             "last_id": status.last_id,
             "last_time": status.last_time,
+            "download_page": _download_page(self.hass, self._entry.entry_id),
         }
-        if status.download_url:
-            attributes["download_url"] = status.download_url
         if status.error:
             attributes["error"] = status.error
         if status.warnings:
             attributes["warnings"] = list(status.warnings)
         return attributes
+
+
+def _download_page(hass: Any, entry_id: str) -> str:
+    """Return the page that saves an export on the device opening it."""
+
+    try:
+        path = download_page_path(entry_id)
+    except UnsafePath:
+        return ""
+    try:
+        return f"{get_url(hass).rstrip('/')}{path}"
+    except NoURLAvailableError:
+        return path

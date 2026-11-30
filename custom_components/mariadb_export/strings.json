@@ -62,7 +62,6 @@
       "missing_database": "Enter the database name. The usual name is homeassistant.",
       "missing_username": "Enter the username, for example ha_export.",
       "invalid_port": "Enter a port from 1 to 65535. The usual port is 3306.",
-      "invalid_export_dir": "Use a folder inside the config directory, or an absolute folder Home Assistant already allows.",
       "invalid_limit": "Enter a row limit from 1 to 2000000.",
       "invalid_timeout": "Enter a timeout from 0 to 86400 seconds.",
       "invalid_url": "The recorder database URL could not be read.",
@@ -80,20 +79,17 @@
   "options": {
     "step": {
       "init": {
-        "title": "Export options",
+        "title": "Download defaults",
+        "description": "Open the download page from the Last export sensor. The file is saved by your browser onto that device.",
         "data": {
-          "export_dir": "Export folder",
           "default_format": "Default format",
           "default_limit": "Row limit",
-          "statement_timeout": "Statement timeout",
-          "browser_download": "Browser download"
+          "statement_timeout": "Statement timeout"
         },
         "data_description": {
-          "export_dir": "A folder inside the config directory, such as mariadb_export. An absolute path works when Home Assistant allows it, for example a media folder you can open from your computer.",
-          "default_format": "csv, json, or jsonl. Used when an export action does not set a format.",
-          "default_limit": "Maximum rows in one export when the action does not set a limit. Example: 250000.",
-          "statement_timeout": "Seconds before MariaDB stops a query. Type 0 to leave the query uncapped. Example: 900.",
-          "browser_download": "Add a link that saves the file to your computer when you are logged in to Home Assistant."
+          "default_format": "csv, json, or jsonl. Used when the download page does not change the format.",
+          "default_limit": "Maximum rows in one download when the page does not set a limit. Example: 250000.",
+          "statement_timeout": "Seconds before MariaDB stops a query. Type 0 to leave the query uncapped. Example: 900."
         }
       }
     }

@@ -1,22 +1,25 @@
-"""The packaged version of MariaDB Export.
+"""Versions for MariaDB Export.
 
-Keep this identical to ``manifest.json`` and ``pyproject.toml``.
+People see ``Vx.y``: ``x`` is the main version and ``y`` counts updates to it.
+Home Assistant and Python packaging reject that form, so ``manifest.json`` and
+``pyproject.toml`` store the same release as ``x.y.0``.
 """
 
 from __future__ import annotations
 
 import re
 
-VERSION = "1.0.2"
+VERSION = "V2.0"
+MANIFEST_VERSION = "2.0.0"
 
-_EXACT = re.compile(r"^\d+\.\d+\.\d+$")
+_PARTS = re.compile(r"^(\d+)\.(\d+)(?:\.\d+)?$")
 
 
 def display_version(raw: str | None) -> str:
-    """Return a major.minor.patch version for the device page.
+    """Return ``Vx.y`` for a packaged version.
 
-    A leading ``v`` is removed. Anything else, including a missing version,
-    falls back to the packaged version so the device never shows ``0``.
+    A leading ``v`` is kept as ``V``. A three-part version drops the last
+    number. Anything else falls back to the current display version.
     """
 
     if raw is None:
@@ -24,6 +27,7 @@ def display_version(raw: str | None) -> str:
     text = raw.strip()
     if text[:1] in {"v", "V"}:
         text = text[1:]
-    if _EXACT.fullmatch(text):
-        return text
-    return VERSION
+    match = _PARTS.fullmatch(text)
+    if match is None:
+        return VERSION
+    return f"V{int(match.group(1))}.{int(match.group(2))}"

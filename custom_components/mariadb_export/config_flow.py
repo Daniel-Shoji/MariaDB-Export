@@ -27,7 +27,6 @@ from homeassistant.helpers.selector import (
 )
 
 from .connection import (
-    export_directory,
     manual_entry_data,
     recorder_entry_data,
     resolve_connection,
@@ -35,11 +34,9 @@ from .connection import (
     unique_id_for,
 )
 from .const import (
-    CONF_BROWSER_DOWNLOAD,
     CONF_DATABASE,
     CONF_DEFAULT_FORMAT,
     CONF_DEFAULT_LIMIT,
-    CONF_EXPORT_DIR,
     CONF_HOST,
     CONF_PASSWORD,
     CONF_PORT,
@@ -309,22 +306,18 @@ class MariaDBExportConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class MariaDBExportOptionsFlow(OptionsFlow):
-    """Choose the export folder, format, and limits."""
+    """Choose the default format, row limit, and query timeout."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Edit export options."""
+        """Edit download defaults."""
 
         errors: dict[str, str] = {}
         if user_input is not None:
-            export_dir = str(user_input[CONF_EXPORT_DIR]).strip()
             try:
-                export_directory(self.hass, export_dir)
                 limit = int(user_input[CONF_DEFAULT_LIMIT])
                 timeout = int(user_input[CONF_STATEMENT_TIMEOUT])
-            except ExportError:
-                errors["base"] = "invalid_export_dir"
             except (TypeError, ValueError):
                 errors["base"] = "invalid_limit"
             else:
@@ -335,13 +328,9 @@ class MariaDBExportOptionsFlow(OptionsFlow):
                 else:
                     return self.async_create_entry(
                         data={
-                            CONF_EXPORT_DIR: export_dir,
                             CONF_DEFAULT_FORMAT: user_input[CONF_DEFAULT_FORMAT],
                             CONF_DEFAULT_LIMIT: limit,
                             CONF_STATEMENT_TIMEOUT: timeout,
-                            CONF_BROWSER_DOWNLOAD: bool(
-                                user_input[CONF_BROWSER_DOWNLOAD]
-                            ),
                         }
                     )
         current = {**DEFAULT_OPTIONS, **self.config_entry.options}
@@ -378,7 +367,6 @@ def _manual_schema() -> vol.Schema:
 def _options_schema() -> vol.Schema:
     return vol.Schema(
         {
-            vol.Required(CONF_EXPORT_DIR): TextSelector(),
             vol.Required(CONF_DEFAULT_FORMAT): SelectSelector(
                 SelectSelectorConfig(
                     options=[item.value for item in ExportFormat],
@@ -402,7 +390,6 @@ def _options_schema() -> vol.Schema:
                     unit_of_measurement="s",
                 )
             ),
-            vol.Required(CONF_BROWSER_DOWNLOAD): BooleanSelector(),
         }
     )
 

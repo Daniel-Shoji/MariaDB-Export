@@ -103,7 +103,7 @@ class InvalidDatabaseUrl(ExportError):
 
 
 class UnsafePath(ExportError):
-    """An export path leaves the Home Assistant config directory."""
+    """A download id or file name is not safe to use."""
 
 
 class SchemaMismatch(ExportError):

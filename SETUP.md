@@ -47,26 +47,12 @@ GRANT SELECT ON homeassistant.* TO 'ha_export'@'%';
 FLUSH PRIVILEGES;
 ```
 
-Submit. A successful test adds the integration. The **Last export** sensor stays idle until you run an export.
+Submit. A successful test adds the integration. The **Last export** sensor stays idle until you download something.
 
-## 4. Create an export
+## 4. Download a file
 
-Open **Developer tools → Actions**. Choose **MariaDB Export: Export data**.
+Open the **Last export** sensor and copy `download_page`. Open that address in a browser where you are already logged in to Home Assistant.
 
-For the last 31 days of hourly statistics:
+Choose `statistics`, set the start to 31 days ago in UTC, and press **Download to this device**. The browser saves the CSV on that phone or computer. Home Assistant does not keep a copy in the config folder.
 
-```yaml
-action: mariadb_export.export
-data:
-  dataset: statistics
-  start: "{{ (now() - timedelta(days=31)).isoformat() }}"
-  format: csv
-```
-
-Run the action. The response `path` is relative to your config directory, usually:
-
-`mariadb_export/statistics_....csv`
-
-Open that file from the File editor, Samba, or the Studio Code Server add-on.
-
-Other datasets are `states`, `events`, `statistics_short_term`, `recorder_runs`, and `custom` for one `SELECT`. Leave start and end empty to use a recent window. When `truncated` is true, run the action again with the same start and end, and set `after_time` and `after_id` to the returned `last_time` and `last_id`.
+Other datasets are `states`, `events`, `statistics_short_term`, `recorder_runs`, and `custom` for one `SELECT`. Leave start and end empty to use a recent window. When the sensor says the download was truncated, use the same times again and fill the resume fields with `last_time` and `last_id`.

@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
 from typing import Any
-
-from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_DATABASE,
@@ -21,33 +18,11 @@ from .const import (
     SOURCE_RECORDER,
 )
 from .exporter.models import ConnectionConfig, ExportError
-from .exporter.paths import resolve_export_dir
 from .exporter.urls import parse_db_url
 
 
 class RecorderUnavailable(ExportError):
     """The recorder database URL is not available yet."""
-
-
-def export_directory(hass: HomeAssistant, folder: str) -> Path:
-    """Resolve the folder where export files are written.
-
-    A relative folder stays inside the Home Assistant config directory.
-    An absolute folder is accepted when it sits inside that directory or
-    another directory Home Assistant already allows, such as media or share.
-    """
-
-    roots: list[Path] = []
-    allowlist = getattr(hass.config, "allowlist_external_dirs", ())
-    for item in allowlist:
-        path = Path(str(item))
-        if path.is_absolute():
-            roots.append(path)
-    return resolve_export_dir(
-        Path(hass.config.config_dir),
-        folder,
-        extra_roots=tuple(roots),
-    )
 
 
 def resolve_connection(

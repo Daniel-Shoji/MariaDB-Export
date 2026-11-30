@@ -23,11 +23,9 @@ CONF_SOURCE: Final = "source"
 SOURCE_MANUAL: Final = "manual"
 SOURCE_RECORDER: Final = "recorder"
 
-CONF_EXPORT_DIR: Final = "export_dir"
 CONF_DEFAULT_FORMAT: Final = "default_format"
 CONF_DEFAULT_LIMIT: Final = "default_limit"
 CONF_STATEMENT_TIMEOUT: Final = "statement_timeout"
-CONF_BROWSER_DOWNLOAD: Final = "browser_download"
 
 CONF_DATASET: Final = "dataset"
 CONF_FORMAT: Final = "format"
@@ -45,7 +43,6 @@ CONF_END: Final = "end"
 CONF_AFTER_TIME: Final = "after_time"
 CONF_AFTER_ID: Final = "after_id"
 
-DEFAULT_EXPORT_DIR: Final = "mariadb_export"
 DEFAULT_FORMAT: Final = "csv"
 DEFAULT_LIMIT: Final = 250_000
 MAX_LIMIT: Final = 2_000_000
@@ -55,17 +52,14 @@ MAX_STATEMENT_TIMEOUT: Final = 86_400
 PLATFORMS: Final = [Platform.SENSOR]
 
 DEFAULT_OPTIONS: Final = {
-    CONF_EXPORT_DIR: DEFAULT_EXPORT_DIR,
     CONF_DEFAULT_FORMAT: DEFAULT_FORMAT,
     CONF_DEFAULT_LIMIT: DEFAULT_LIMIT,
     CONF_STATEMENT_TIMEOUT: DEFAULT_STATEMENT_TIMEOUT,
-    CONF_BROWSER_DOWNLOAD: True,
 }
 
 __all__ = [
     "CONF_AFTER_ID",
     "CONF_AFTER_TIME",
-    "CONF_BROWSER_DOWNLOAD",
     "CONF_CHANGED_ONLY",
     "CONF_CONFIG_ENTRY",
     "CONF_DATABASE",
@@ -75,7 +69,6 @@ __all__ = [
     "CONF_END",
     "CONF_ENTITY_ID",
     "CONF_EVENT_TYPE",
-    "CONF_EXPORT_DIR",
     "CONF_FILENAME",
     "CONF_FORMAT",
     "CONF_HOST",
@@ -92,7 +85,6 @@ __all__ = [
     "CONF_STATISTIC_ID",
     "CONF_UNIX_SOCKET",
     "CONF_USERNAME",
-    "DEFAULT_EXPORT_DIR",
     "DEFAULT_FORMAT",
     "DEFAULT_LIMIT",
     "DEFAULT_OPTIONS",

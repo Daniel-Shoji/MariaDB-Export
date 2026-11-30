@@ -77,21 +77,15 @@
         <p>
           States, events, hourly statistics, 5-minute statistics, and recorder runs,
           as CSV, JSON, or JSON Lines. A custom export runs one read-only SELECT.
-          Files land in <code>config/mariadb_export/</code>, or in an absolute folder
-          Home Assistant allows. The export response includes a download link
-          that saves the file to your computer when you are logged in.
+          Open the download page while logged in to Home Assistant. The browser
+          saves the file on that device. Nothing is kept in the config folder.
         </p>
       </section>
       <section>
         <h2>Use it in Home Assistant</h2>
-        <p>Add the integration, then call the export action.</p>
-        <pre>action: mariadb_export.export
-data:
-  dataset: statistics
-  start: "{{ (now() - timedelta(days=31)).isoformat() }}"
-  format: csv</pre>
+        <p>Add the integration, then open the download page from the Last export sensor.</p>
         <p class="note">
-          Give the database user SELECT only. The action does not change recorder tables.
+          Give the database user SELECT only. A download does not change recorder tables.
         </p>
       </section>
       <section>

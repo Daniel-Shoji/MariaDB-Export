@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
 
@@ -15,14 +14,7 @@ from exporter.models import (
     RequestError,
     UnsafePath,
 )
-from exporter.paths import (
-    browser_download_path,
-    build_filename,
-    download_file,
-    resolve_export_dir,
-    safe_filename,
-    validate_export_dir,
-)
+from exporter.paths import build_filename, download_page_path, safe_filename
 from exporter.requests import build_request, complete_request
 from exporter.urls import parse_db_url
 from support import request
@@ -81,55 +73,12 @@ def test_manual_fields_require_a_host_or_socket() -> None:
     assert raised.value.code == "missing_host"
 
 
-def test_export_directory_stays_inside_config() -> None:
-    """Absolute paths and parent segments are refused."""
+def test_download_page_rejects_a_path() -> None:
+    """The download page is one id, not a file path in the config directory."""
 
-    root = Path("/config")
-    assert validate_export_dir(root, "mariadb_export") == Path("/config/mariadb_export")
-    assert validate_export_dir(root, "exports/history") == Path(
-        "/config/exports/history"
-    )
-    for relative in ("../secrets", "/etc/passwd", "foo/../../etc", ""):
-        with pytest.raises(UnsafePath):
-            validate_export_dir(root, relative)
-
-
-def test_absolute_export_folder_stays_inside_an_allowed_root() -> None:
-    """An absolute folder is accepted only under config or an allowed root."""
-
-    root = Path("/config")
-    media = Path("/media")
-    assert (
-        resolve_export_dir(root, "/config/mariadb_export")
-        == Path("/config/mariadb_export").resolve()
-    )
-    assert (
-        resolve_export_dir(root, "/media/mariadb_export", (media,))
-        == Path("/media/mariadb_export").resolve()
-    )
-    assert resolve_export_dir(root, "/media", (media,)) == media.resolve()
-    for folder in ("/etc/passwd", "/media/../etc", ""):
-        with pytest.raises(UnsafePath):
-            resolve_export_dir(root, folder, (media,))
-
-
-def test_download_names_cannot_leave_the_export_folder(tmp_path: Path) -> None:
-    """The browser download only names a file directly inside the export folder."""
-
-    directory = tmp_path / "mariadb_export"
-    directory.mkdir()
-    target = directory / "states.csv"
-    target.write_text("state_id\n", encoding="utf-8")
-    assert download_file(directory, "states.csv") == target.resolve()
-    assert (
-        browser_download_path("abc123", "states.csv")
-        == "/api/mariadb_export/abc123/states.csv"
-    )
-    for name in ("../secrets.csv", "nested/states.csv", ".partial", "states.csv/.."):
-        with pytest.raises(UnsafePath):
-            download_file(directory, name)
+    assert download_page_path("abc123") == "/api/mariadb_export/abc123"
     with pytest.raises(UnsafePath):
-        browser_download_path("../abc", "states.csv")
+        download_page_path("../abc")
 
 
 def test_file_names_are_basenames_with_the_chosen_extension() -> None:
