@@ -18,7 +18,7 @@ FLUSH PRIVILEGES;
 
 ## Download
 
-Open the `download_page` address from the **Last export** sensor in a browser where you are logged in. Choose the dataset and press **Download to this device**.
+Open the `download_page` address from the **Last export** sensor at the same hostname you use to log in. `localhost` and another hostname are different logins. Choose the dataset and press **Download to this device**.
 
 Datasets: `states`, `events`, `statistics`, `statistics_short_term`, `recorder_runs`, and `custom`.
 

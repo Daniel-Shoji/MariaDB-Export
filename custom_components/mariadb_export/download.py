@@ -14,6 +14,7 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.http import KEY_AUTHENTICATED
 
 from .connection import resolve_connection
 from .const import (
@@ -48,6 +49,7 @@ _CONTENT_TYPES = {
     "json": "application/json; charset=utf-8",
     "jsonl": "application/x-ndjson; charset=utf-8",
 }
+_LOGIN_MESSAGE = "Log in to Home Assistant at this same address, then reload this page."
 
 
 def async_register_download_view(hass: HomeAssistant) -> None:
@@ -64,7 +66,9 @@ class ExportDownloadView(HomeAssistantView):
 
     url = "/api/mariadb_export/{entry_id}"
     name = "api:mariadb_export:download"
-    requires_auth = True
+    # A browser visit does not send the Home Assistant token, so the form
+    # loads first. The download itself still requires that token.
+    requires_auth = False
 
     async def get(self, request: web.Request, entry_id: str) -> web.Response:
         """Show the download form."""
@@ -79,25 +83,22 @@ class ExportDownloadView(HomeAssistantView):
         """Build the export and send it to the browser."""
 
         hass: HomeAssistant = request.app["hass"]
+        if not request.get(KEY_AUTHENTICATED, False):
+            return _json_error(_LOGIN_MESSAGE, 401)
         entry = _loaded_entry(hass, entry_id)
         if entry is None:
-            return web.Response(status=404, text="MariaDB Export is not ready.")
+            return _json_error("MariaDB Export is not ready.", 404)
         options = _options(entry)
         if entry.runtime_data.busy:
-            return _page(
-                entry,
-                options,
-                error="A download is already running for this database.",
-                status=409,
-            )
+            return _json_error("A download is already running for this database.", 409)
         try:
             form = await request.post()
-        except (ValueError, TypeError) as err:
-            raise web.HTTPBadRequest(text="The form could not be read.") from err
+        except (ValueError, TypeError):
+            return _json_error("The form could not be read.", 400)
         try:
             export_request = _request_from_form(form, options)
         except RequestError as err:
-            return _page(entry, options, error=str(err), status=400)
+            return _json_error(str(err), 400)
         directory = Path(tempfile.mkdtemp(prefix="mariadb-export-"))
         entry.runtime_data.busy = True
         entry.runtime_data.status.mark_running(export_request.dataset.value)
@@ -115,16 +116,16 @@ class ExportDownloadView(HomeAssistantView):
         except RequestError as err:
             shutil.rmtree(directory, ignore_errors=True)
             entry.runtime_data.status.mark_error(str(err), finished_at=_now())
-            return _page(entry, options, error=str(err), status=400)
+            return _json_error(str(err), 400)
         except ExportError as err:
             shutil.rmtree(directory, ignore_errors=True)
             entry.runtime_data.status.mark_error(str(err), finished_at=_now())
-            return _page(entry, options, error=str(err), status=400)
-        except Exception as err:
+            return _json_error(str(err), 400)
+        except Exception:
             shutil.rmtree(directory, ignore_errors=True)
             _LOGGER.exception("MariaDB export failed")
             entry.runtime_data.status.mark_error("Export failed.", finished_at=_now())
-            raise web.HTTPInternalServerError(text="Export failed.") from err
+            return _json_error("Export failed.", 500)
         finally:
             entry.runtime_data.busy = False
         filename = result.path.name
@@ -258,6 +259,109 @@ def _parse_time(value: str) -> datetime | None:
     return parsed.astimezone(UTC)
 
 
+def _json_error(message: str, status: int) -> web.Response:
+    """Return an error the download page can show."""
+
+    return web.json_response({"error": message}, status=status)
+
+
+def _browser_script() -> list[str]:
+    """Send the Home Assistant login stored for this exact address."""
+
+    return [
+        "const message = document.querySelector('#message');",
+        "const button = document.querySelector('button');",
+        "const idleLabel = button.textContent;",
+        "function show(text, failed) {",
+        "  message.textContent = text;",
+        "  message.className = failed ? 'error' : '';",
+        "}",
+        "function readTokens() {",
+        "  try {",
+        "    return JSON.parse(localStorage.getItem('hassTokens') || 'null');",
+        "  } catch (err) {",
+        "    return null;",
+        "  }",
+        "}",
+        "async function accessToken(saved) {",
+        "  if (!saved || !saved.access_token) return null;",
+        "  if (!saved.expires || saved.expires > Date.now() + 60000) {",
+        "    return saved.access_token;",
+        "  }",
+        "  const body = new URLSearchParams();",
+        "  body.set('grant_type', 'refresh_token');",
+        "  body.set('refresh_token', saved.refresh_token || '');",
+        "  body.set('client_id', saved.clientId || location.origin);",
+        "  const response = await fetch('/auth/token', {",
+        "    method: 'POST',",
+        "    headers: {",
+        "      'Content-Type': 'application/x-www-form-urlencoded',",
+        "    },",
+        "    body,",
+        "  });",
+        "  if (!response.ok) return saved.access_token;",
+        "  const data = await response.json();",
+        "  saved.access_token = data.access_token;",
+        "  saved.expires = Date.now() + data.expires_in * 1000;",
+        "  localStorage.setItem('hassTokens', JSON.stringify(saved));",
+        "  return saved.access_token;",
+        "}",
+        "function fileName(response) {",
+        "  const header = response.headers.get('Content-Disposition') || '';",
+        '  const match = /filename="([^"]+)"/.exec(header);',
+        "  return match ? match[1] : 'export.csv';",
+        "}",
+        "document.querySelector('form').addEventListener('submit', async (event) => {",
+        "  event.preventDefault();",
+        "  const token = await accessToken(readTokens());",
+        "  if (!token) {",
+        "    show(",
+        "      'Log in to Home Assistant at this same address, then reload.',",
+        "      true",
+        "    );",
+        "    return;",
+        "  }",
+        "  button.disabled = true;",
+        "  button.textContent = 'Preparing the file…';",
+        "  try {",
+        "    const response = await fetch(location.pathname, {",
+        "      method: 'POST',",
+        "      headers: { Authorization: 'Bearer ' + token },",
+        "      body: new FormData(event.target),",
+        "    });",
+        "    if (!response.ok) {",
+        "      let text = 'Download failed.';",
+        "      const payload = await response.json().catch(() => null);",
+        "      if (payload && payload.error) text = payload.error;",
+        "      show(text, true);",
+        "      return;",
+        "    }",
+        "    const blob = await response.blob();",
+        "    const link = document.createElement('a');",
+        "    const name = fileName(response);",
+        "    link.href = URL.createObjectURL(blob);",
+        "    link.download = name;",
+        "    link.click();",
+        "    setTimeout(() => URL.revokeObjectURL(link.href), 1500);",
+        "    const cut = response.headers.get('X-MariaDB-Export-Truncated');",
+        "    if (cut === 'true') {",
+        "      show(",
+        "        'This file was cut off. Resume from the Last export sensor.',",
+        "        true",
+        "      );",
+        "    } else {",
+        "      show('Saved ' + name + ' on this device.', false);",
+        "    }",
+        "  } catch (err) {",
+        "    show('Download failed.', true);",
+        "  } finally {",
+        "    button.disabled = false;",
+        "    button.textContent = idleLabel;",
+        "  }",
+        "});",
+    ]
+
+
 def _page(
     entry: MariaDBConfigEntry,
     options: dict[str, Any],
@@ -278,13 +382,14 @@ def _page(
         label = escape(item.value)
         format_lines.append(f'<option value="{label}"{selected}>{label}</option>')
     formats = "\n".join(format_lines)
-    message = ""
+    message_class = "error" if error else ""
+    message_text = ""
     if error:
-        message = f'<p class="error">{escape(error)}</p>'
+        message_text = escape(error)
     elif entry.runtime_data.status.truncated:
-        message = (
-            "<p>The last download was cut off. Use the same times again, and set "
-            "Resume after time and Resume after id from the Last export sensor.</p>"
+        message_text = (
+            "The last download was cut off. Use the same times again, and set "
+            "Resume after time and Resume after id from the Last export sensor."
         )
     title = escape(entry.title)
     lines = [
@@ -313,9 +418,11 @@ def _page(
         "<body><main>",
         f"<h1>Download {title}</h1>",
         "<p>The file is saved by this browser onto this device.",
-        "Home Assistant does not keep a copy in the config folder.",
+        "Home Assistant does not keep a copy in the config folder.</p>",
+        "<p>Use the same address you use to log in.",
+        "A login on localhost does not count for another hostname.",
         "Times are UTC. Leave both times empty for a recent window.</p>",
-        message,
+        f'<p id="message" class="{message_class}">{message_text}</p>',
         '<form method="post">',
         "<label>Dataset",
         f'<select name="dataset" required>{datasets}</select>',
@@ -365,6 +472,12 @@ def _page(
         "</form>",
         f"<p>Default format is {format_default}.",
         "If the sensor says truncated, use the resume fields.</p>",
+        "<script>",
+        *_browser_script(),
+        "</script>",
+        '<noscript><p class="error">',
+        "This page needs JavaScript to use your Home Assistant login.",
+        "</p></noscript>",
         "</main></body></html>",
     ]
     return web.Response(status=status, text="\n".join(lines), content_type="text/html")

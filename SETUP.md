@@ -51,7 +51,7 @@ Submit. A successful test adds the integration. The **Last export** sensor stays
 
 ## 4. Download a file
 
-Open the **Last export** sensor and copy `download_page`. Open that address in a browser where you are already logged in to Home Assistant.
+Open the **Last export** sensor and copy `download_page`. Open that address in the same browser, at the same hostname, you use to log in. `localhost` and `homeassistant.local` do not share a login.
 
 Choose `statistics`, set the start to 31 days ago in UTC, and press **Download to this device**. The browser saves the CSV on that phone or computer. Home Assistant does not keep a copy in the config folder.
 

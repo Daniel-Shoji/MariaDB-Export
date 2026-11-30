@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import re
 
-VERSION = "V2.0"
-MANIFEST_VERSION = "2.0.0"
+VERSION = "V2.1"
+MANIFEST_VERSION = "2.1.0"
 
 _PARTS = re.compile(r"^(\d+)\.(\d+)(?:\.\d+)?$")
 

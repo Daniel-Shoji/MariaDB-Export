@@ -18,7 +18,7 @@ body:
   - type: input
     attributes:
       label: MariaDB Export version
-      placeholder: V2.0
+      placeholder: V2.1
     validations:
       required: true
   - type: dropdown

@@ -17,7 +17,7 @@ _ENTRY_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
 def download_page_path(entry_id: str) -> str:
-    """Return the logged-in page that downloads an export to the browser."""
+    """Return the page that downloads an export to the browser."""
 
     if not _ENTRY_ID.fullmatch(entry_id):
         raise UnsafePath("Choose a configured database.")

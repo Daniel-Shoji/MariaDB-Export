@@ -69,8 +69,8 @@ def test_version_is_vx_y() -> None:
         if item.get("attributes", {}).get("label") == "MariaDB Export version"
     ]
 
-    assert VERSION == "V2.0"
-    assert manifest["version"] == MANIFEST_VERSION == "2.0.0"
+    assert VERSION == "V2.1"
+    assert manifest["version"] == MANIFEST_VERSION == "2.1.0"
     assert pyproject["project"]["version"] == MANIFEST_VERSION
     assert placeholders == [VERSION]
     assert display_version(None) == VERSION

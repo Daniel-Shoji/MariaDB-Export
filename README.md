@@ -43,7 +43,7 @@ The **Last export** sensor reports `idle`, `running`, `success`, or `error`, plu
 
 ## Download history
 
-Open the download page while you are logged in to Home Assistant. The address is on the **Last export** sensor, and it looks like this:
+Open the download page at the same hostname you use to log in to Home Assistant. The address is on the **Last export** sensor, and it looks like this:
 
 `https://homeassistant.local:8123/api/mariadb_export/ENTRY_ID`
 
